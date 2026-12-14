@@ -461,11 +461,18 @@ async function claim(kind, btn){
   let ok = false;
   try {
     const ctl = new AbortController();
-    const q = new URLSearchParams({title: "Closet: " + msg, tags: {paid: "moneybag", try: "dress", borrow: "coat"}[kind], email: ME.email});
-    const send = fetch(`https://ntfy.sh/${ME.ntfy}?${q}`, {method: "POST", body: msg, signal: ctl.signal})
-      .then(async r => { const j = await r.json().catch(() => ({})); return r.ok && !!j.id; });
-    const late = new Promise(res => setTimeout(() => { ctl.abort(); res(false); }, 6000));
-    ok = await Promise.race([send, late]);
+    const nq = new URLSearchParams({title: "Anika's closet", tags: {paid: "moneybag", try: "dress", borrow: "coat"}[kind]});
+    const push = fetch(`https://ntfy.sh/${ME.ntfy}?${nq}`, {method: "POST", body: msg, signal: ctl.signal}).then(r => { if (!r.ok) console.warn("ntfy", r.status); return r.ok; }).catch(e => { console.warn("ntfy", e); return false; });
+    const mail = fetch(`https://formsubmit.co/ajax/${ME.email}`, {
+      method: "POST", signal: ctl.signal,
+      headers: {"Content-Type": "application/json", "Accept": "application/json"},
+      body: JSON.stringify({_subject: "Closet: " + msg, _template: "table", _captcha: "false",
+        name, item: it.name, request: {paid: "Bought (Venmo'd)", try: "Try on", borrow: "Borrow a jacket"}[kind], message: msg})
+    }).then(async r => { const j = await r.json().catch(() => ({})); const good = r.ok && (j.success === true || j.success === "true"); if (!good) console.warn("formsubmit", r.status, j); return good; }).catch(e => { console.warn("formsubmit", e); return false; });
+    const late = new Promise(res => setTimeout(() => { ctl.abort(); res(false); }, 7000));
+    const either = Promise.all([push, mail]).then(([a, b]) => a || b);
+    const first = new Promise(res => { push.then(v => v && res(true)); mail.then(v => v && res(true)); either.then(res); });
+    ok = await Promise.race([first, late]);
   } catch (e) { ok = false; }
   const text = sms("Hi Anika! " + {paid: `I just Venmo'd you $${it.price} for the ${it.name}.`, try: `Can I try on the ${it.name}?`, borrow: `Can I borrow the ${it.name}? Pinky promise I'll give it back the way I got it.`}[kind] + ` – ${name}`);
   if (kind === "paid") { markMine(it); const keep = pos; open(it); grids(); build(); pos = keep; frame(); }
