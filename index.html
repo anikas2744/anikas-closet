@@ -214,7 +214,8 @@ footer strong{color:var(--ink);font-weight:600}
 const ME = {
   venmo: "pinkypie123", // Venmo username, no @
   phone: "+17327701721", // phone number for texts (fallback)
-  email: "anikas274@gmail.com", // claim notifications go here
+  email: "anikas274@gmail.com", // claim emails go here
+  ntfy: "anikas-closet-dqpmoj4qcj",  // ntfy topic: subscribe in the ntfy app for phone notifications
   returnBy: ""        // e.g. "by June 1" (blank shows "when I'm home")
 };
 
@@ -460,12 +461,9 @@ async function claim(kind, btn){
   let ok = false;
   try {
     const ctl = new AbortController();
-    const send = fetch(`https://formsubmit.co/ajax/${ME.email}`, {
-      method: "POST", signal: ctl.signal,
-      headers: {"Content-Type": "application/json", "Accept": "application/json"},
-      body: JSON.stringify({_subject: "Closet: " + msg, _template: "table", _captcha: "false",
-        name, item: it.name, request: {paid: "Bought (Venmo'd)", try: "Try on", borrow: "Borrow a jacket"}[kind], message: msg})
-    }).then(async r => { const j = await r.json().catch(() => ({})); return r.ok && (j.success === true || j.success === "true"); });
+    const q = new URLSearchParams({title: "Closet: " + msg, tags: {paid: "moneybag", try: "dress", borrow: "coat"}[kind], email: ME.email});
+    const send = fetch(`https://ntfy.sh/${ME.ntfy}?${q}`, {method: "POST", body: msg, signal: ctl.signal})
+      .then(async r => { const j = await r.json().catch(() => ({})); return r.ok && !!j.id; });
     const late = new Promise(res => setTimeout(() => { ctl.abort(); res(false); }, 6000));
     ok = await Promise.race([send, late]);
   } catch (e) { ok = false; }
