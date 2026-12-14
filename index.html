@@ -240,7 +240,7 @@ const ITEMS = [
   {name:"Scarf-print halter dress", cat:"Dresses", price:14, imgs:["6089","6090"], desc:"Silky scarf print with a tie halter neck."},
   {name:"Turquoise tiered skirt", cat:"Bottoms", price:16, imgs:["6083"], desc:"Flowy tiers with embroidered trim."},
   {name:"Burgundy leather mini skirt", cat:"Bottoms", price:15, imgs:["6058"], desc:"Faux leather mini with front pockets."},
-  {name:"Studded denim mini skirt", brand:"Edikted", cat:"Bottoms", price:12, imgs:["6071","6074"], desc:"Light wash with gold studs."},
+  {name:"Studded denim mini skirt", status:"sold", brand:"Edikted", cat:"Bottoms", price:12, imgs:["6071","6074"], desc:"Light wash with gold studs."},
   {name:"Embroidered denim skirt", cat:"Bottoms", price:15, imgs:["6073","6072"], desc:"Rainbow embroidered pockets. Really short."},
   {name:"Olive shorts", brand:"Edikted", cat:"Bottoms", price:15, imgs:["6057"], desc:"Brand new, tags still on."},
   {name:"Brown studded shorts", brand:"Edikted", cat:"Bottoms", price:12, imgs:["6059"], desc:"Brown with grommets and a belt."},
@@ -254,9 +254,9 @@ const ITEMS = [
   {name:"Gold cameo necklace", brand:"En Route", cat:"Jewelry", price:12, imgs:["6108","6109"], desc:"Gold chain with pink cameos and green stones."},
   {name:"Turquoise pendant necklace", cat:"Jewelry", price:10, imgs:["6110","6111"], desc:"Thrifted. Silver bead chain with a turquoise drop."},
 
-  {name:"Pink faux fur jacket", kind:"borrow", imgs:["6121","6122","6123","6124"], desc:"Soft blush faux fur. Warmest one."},
+  {name:"Pink faux fur jacket", status:"out", kind:"borrow", imgs:["6121","6122","6123","6124"], desc:"Soft blush faux fur. Warmest one."},
   {name:"Striped quilted jacket", kind:"borrow", imgs:["6118","6119","6120"], desc:"Red and blue stripe with knot buttons."},
-  {name:"Gold brocade jacket", kind:"borrow", imgs:["6129","6130"], desc:"Cropped, gold paisley brocade."}
+  {name:"Gold brocade jacket", status:"out", kind:"borrow", imgs:["6129","6130"], desc:"Cropped, gold paisley brocade."}
 ].map(it => ({kind:"sell", status:"available", brand:"", size:"", ...it}))
  .sort((a, b) => (a.kind === b.kind ? 0 : a.kind === "sell" ? -1 : 1) || (a.price || 0) - (b.price || 0))
  .map((it, i) => ({...it, id:i}));
