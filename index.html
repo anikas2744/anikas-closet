@@ -215,7 +215,10 @@ const ME = {
   venmo: "pinkypie123", // Venmo username, no @
   phone: "+17327701721", // phone number for texts (fallback)
   email: "anikas274@gmail.com", // claim emails go here
-  ntfy: "anikas-closet-dqpmoj4qcj",  // ntfy topic: subscribe in the ntfy app for phone notifications
+  ntfy: "anikas-closet-dqpmoj4qcj",
+  // Shared claims, so "Sold" and "Borrowed" show for everyone (Supabase project URL + anon public key)
+  supabaseUrl: "",
+  supabaseKey: "",  // ntfy topic: subscribe in the ntfy app for phone notifications
   returnBy: ""        // e.g. "by June 1" (blank shows "when I'm home")
 };
 
@@ -272,7 +275,7 @@ function markMine(it){ if (!isMine(it)) mine.push(it.name); try { localStorage.s
 const thumb = n => `img/t/${n}.jpg`, big = n => `img/${n}.jpg`;
 const face = it => `<img src="${thumb(it.imgs[0])}" alt="${esc(it.name)}" loading="lazy" decoding="async">`;
 const TAG = {pending:"Payment pending", sold:"Sold", out:"Borrowed"};
-const tag = it => isMine(it) && it.status === "available" ? `<span class="tag sold">You Venmo'd</span>` : TAG[it.status] ? `<span class="tag ${it.status === "sold" ? "sold" : ""}">${TAG[it.status]}</span>` : "";
+const tag = it => isMine(it) ? `<span class="tag sold">Yours</span>` : TAG[it.status] ? `<span class="tag ${it.status === "sold" ? "sold" : ""}">${TAG[it.status]}</span>` : "";
 const priceText = it => it.kind === "borrow" ? "Free to borrow" : "$" + it.price;
 const details = it => [it.kind === "borrow" ? "Jacket" : it.cat, it.brand, it.size && "size " + it.size].filter(Boolean).join(" · ");
 const sms = msg => ME.phone ? `sms:${ME.phone}${ios ? "&" : "?"}body=${enc(msg)}` : "";
@@ -285,6 +288,7 @@ function link(href, label, cls, why){
 }
 
 function actions(it, inSheet){
+  if (it.kind === "sell" && isMine(it)) return `<button class="btn off" data-why="It's yours! Anika will bring it to the lounge.">It's yours</button>`;
   if (it.status === "sold") return `<button class="btn off" data-why="This one's already sold.">Sold</button>`;
   if (it.status === "pending") return `<button class="btn off" data-why="Someone just paid. Waiting on Anika to confirm.">Payment pending</button>`;
   if (it.status === "out") return `<button class="btn off" data-why="A friend is borrowing this right now.">Borrowed right now</button>`;
@@ -294,7 +298,6 @@ function actions(it, inSheet){
     if (!$("#ok").checked) return `<button class="btn p off" data-why="Pinky promise first.">Claim it</button>` + tryBtn;
     return `<button class="btn p" data-claim="borrow">Claim it</button>` + tryBtn;
   }
-  if (isMine(it)) return `<button class="btn off" data-why="Anika's been told. She'll mark it sold once she sees your Venmo.">Venmo'd, waiting on Anika</button>`;
   return link(venmo(it), "Pay $" + it.price + " on Venmo", "p", "") + `<button class="btn" data-claim="paid">I've Venmo'd</button>` + tryBtn;
 }
 
@@ -440,15 +443,43 @@ function open(it){
   $("#pledge").hidden = !(it.kind === "borrow" && it.status === "available");
   $("#sa").innerHTML = actions(it, true);
   $("#sf").innerHTML = it.kind === "sell" && it.status === "available"
-    ? (isMine(it) ? "Thanks! Anika will see your Venmo and mark it sold for everyone." : `Pay @${esc(ME.venmo)} on Venmo, then tap “I've Venmo'd”. Anika gets a notification. First payment gets it.`)
+    ? (isMine(it) ? "Thanks! It's marked sold, and Anika will bring it to the lounge." : `Pay @${esc(ME.venmo)} on Venmo, then tap “I've Venmo'd”. Anika gets a notification. First payment gets it.`)
     : (it.kind === "borrow" && it.status === "available" ? "Anika gets a notification when you claim it. First to claim gets it." : "");
   $("#wholab").hidden = it.status !== "available" || (it.kind === "sell" && isMine(it));
+  if (it.kind === "sell" && isMine(it)) $("#sf").textContent = "Thanks! It's marked sold, and Anika will bring it to the lounge.";
   try { $("#who").value = localStorage.getItem("closet-name") || ""; } catch (e) {}
   $("#sheet").hidden = false;
   document.body.style.overflow = "hidden";
   $(".x").focus();
 }
 function close(){ $("#sheet").hidden = true; document.body.style.overflow = ""; sheetItem = null; }
+
+/* ===== Shared claims (Supabase) ===== */
+const SB = ME.supabaseUrl && ME.supabaseKey;
+const sbHead = () => ({apikey: ME.supabaseKey, Authorization: "Bearer " + ME.supabaseKey, "Content-Type": "application/json"});
+function applyClaims(rows){
+  let changed = false;
+  for (const r of rows) {
+    const it = ITEMS.find(i => i.name === r.item);
+    if (!it || it.status !== "available") continue;
+    if (r.kind === "paid" && it.kind === "sell") { it.status = "sold"; changed = true; }
+    if (r.kind === "borrow" && it.kind === "borrow") { it.status = "out"; changed = true; }
+  }
+  if (changed) { const keep = pos; grids(); build(); pos = keep; frame(); if (sheetItem) open(sheetItem); }
+}
+async function loadClaims(){
+  if (!SB) return;
+  try {
+    const r = await fetch(`${ME.supabaseUrl}/rest/v1/closet_claims?select=item,kind`, {headers: sbHead()});
+    if (r.ok) applyClaims(await r.json());
+  } catch (e) { console.warn("claims", e); }
+}
+function saveClaim(kind, it, name){
+  if (!SB || (kind !== "paid" && kind !== "borrow")) return;
+  fetch(`${ME.supabaseUrl}/rest/v1/closet_claims`, {method: "POST", headers: {...sbHead(), Prefer: "return=minimal"},
+    body: JSON.stringify({item: it.name, kind, name})}).catch(e => console.warn("claim save", e));
+  applyClaims([{item: it.name, kind}]);
+}
 
 async function claim(kind, btn){
   const it = sheetItem; if (!it) return;
@@ -474,12 +505,13 @@ async function claim(kind, btn){
     const first = new Promise(res => { push.then(v => v && res(true)); mail.then(v => v && res(true)); either.then(res); });
     ok = await Promise.race([first, late]);
   } catch (e) { ok = false; }
+  saveClaim(kind, it, name);
   const text = sms("Hi Anika! " + {paid: `I just Venmo'd you $${it.price} for the ${it.name}.`, try: `Can I try on the ${it.name}?`, borrow: `Can I borrow the ${it.name}? Pinky promise I'll give it back the way I got it.`}[kind] + ` – ${name}`);
   if (kind === "paid") { markMine(it); const keep = pos; open(it); grids(); build(); pos = keep; frame(); }
   if (ok) {
     if (kind !== "paid") $("#sa").innerHTML = actions(it, true);
     toast("Sent! Anika's been notified.");
-    $("#sf").textContent = kind === "paid" ? "Thanks! Anika will see your Venmo and mark it sold for everyone." : "Sent! Anika will get back to you.";
+    $("#sf").textContent = kind === "paid" ? (SB ? "Thanks! It's marked sold for everyone. Anika will bring it to the lounge." : "Thanks! Anika will see your Venmo and mark it sold for everyone.") : kind === "borrow" && SB ? "It's yours to borrow! It now shows as borrowed for everyone." : "Sent! Anika will get back to you.";
   } else {
     $("#sa").innerHTML = `<a class="btn p" href="${esc(text)}" target="_blank" rel="noopener">Text Anika instead</a>` + (kind === "paid" ? "" : `<button class="btn" data-redo="1">Back</button>`);
     $("#sf").textContent = `Couldn't send it automatically, so text her at ${ME.phone.replace("+1", "").replace(/(\d{3})(\d{3})(\d{4})/, "$1-$2-$3")}. Your message is already written.`;
@@ -519,6 +551,9 @@ addEventListener("keydown", e => {
 
 grids();
 build();
+loadClaims();
+setInterval(loadClaims, 45000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) loadClaims(); });
 }
 </script>
 </body>
