@@ -255,7 +255,7 @@ const ITEMS = [
   {name:"Turquoise pendant necklace", cat:"Jewelry", price:10, imgs:["6110","6111"], desc:"Thrifted. Silver bead chain with a turquoise drop."},
 
   {name:"Pink faux fur jacket", status:"out", kind:"borrow", imgs:["6121","6122","6123","6124"], desc:"Soft blush faux fur. Warmest one."},
-  {name:"Striped quilted jacket", kind:"borrow", imgs:["6118","6119","6120"], desc:"Red and blue stripe with knot buttons."},
+  {name:"Striped quilted jacket", status:"out", kind:"borrow", imgs:["6118","6119","6120"], desc:"Red and blue stripe with knot buttons."},
   {name:"Gold brocade jacket", status:"out", kind:"borrow", imgs:["6129","6130"], desc:"Cropped, gold paisley brocade."}
 ].map(it => ({kind:"sell", status:"available", brand:"", size:"", ...it}))
  .sort((a, b) => (a.kind === b.kind ? 0 : a.kind === "sell" ? -1 : 1) || (a.price || 0) - (b.price || 0))
@@ -313,6 +313,7 @@ function grids(){
   $("#cats").innerHTML = CATS.map(c => `<button data-c="${esc(c)}" aria-pressed="${c === cat}">${esc(c)}</button>`).join("");
   $("#grid").innerHTML = ITEMS.filter(i => i.kind === "sell" && (cat === "All" || i.cat === cat)).map(tile).join("");
   $("#bgrid").innerHTML = ITEMS.filter(i => i.kind === "borrow").map(tile).join("");
+  if (ITEMS.filter(i => i.kind === "borrow").every(i => i.status !== "available")) $("#borrow .lede").textContent = "All claimed for now! Pretty please with sprinkles, give them back the way you got them.";
 }
 
 function build(){
