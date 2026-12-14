@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shop Anika's closet</title>
+<meta name="claude:search" content="A phone-first closet sale page where friends spin through a 3D ring of clothing photos by scrolling. Each piece has a photo gallery, a try-on request and a pay-by-Venmo button; a separate section lists jackets that are free to borrow with a care promise. Clean white layout with large black type, like a minimal fashion lookbook or resale storefront.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* White ground, black type, the clothes are the only colour. */
+:root,:root[data-theme]{color-scheme:light;--bg:#ffffff;--ink:#111111;--mute:#8a8a8a;--soft:#f1f1f1;--line:#e6e6e6}
+html{background:#fff}
+*{box-sizing:border-box;min-width:0}
+html{scroll-snap-type:y proximity;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Inter Tight",system-ui,-apple-system,sans-serif;overflow-x:clip}
+h1,h2,h3{font-weight:600;line-height:1;letter-spacing:-.03em;margin:0}
+button{font:inherit;color:inherit}
+.btn{min-height:50px;border-radius:999px;padding:0 16px;overflow:hidden;text-overflow:ellipsis;font-weight:600;font-size:16px;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;border:0;background:var(--soft);color:var(--ink);cursor:pointer;flex:1;white-space:nowrap}
+.btn.p{background:var(--ink);color:var(--bg)}
+.btn.off{opacity:.4}
+:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+
+<style>
+#spin{position:relative}
+.stage{position:sticky;top:0;height:100vh;height:100svh;display:grid;grid-template-rows:auto minmax(0,1fr) auto;overflow:hidden}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px max(16px,4vw) 0}
+.logo{font-size:15px;font-weight:600;letter-spacing:-.01em;text-decoration:none;color:var(--ink)}
+.chips{display:flex;gap:4px;padding:3px;border-radius:999px;background:var(--soft)}
+.chips button{min-height:38px;padding:0 14px;border-radius:999px;border:0;background:transparent;font-size:14px;font-weight:500;cursor:pointer;color:var(--mute)}
+.chips button[aria-pressed=true]{background:var(--bg);color:var(--ink);box-shadow:0 1px 3px #0000001f}
+.view{position:relative;perspective:900px;perspective-origin:50% 30%}
+#ring{position:absolute;inset:0;transform-style:preserve-3d;will-change:transform}
+.card{position:absolute;left:50%;top:50%;width:var(--cw,150px);height:calc(var(--cw,150px)*1.32);margin:calc(var(--cw,150px)*-.66) 0 0 calc(var(--cw,150px)*-.5);padding:0;border:0;border-radius:4px;overflow:hidden;background:var(--soft);cursor:pointer}
+.face{position:absolute;inset:0;display:grid;place-items:center}
+.face img{width:100%;height:100%;object-fit:cover;display:block}
+.face svg{width:62%;height:auto}
+.face path{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.tag{position:absolute;left:8px;top:8px;padding:3px 9px;border-radius:999px;font-size:13px;font-weight:600;background:#fff;color:#111}
+.tag.sold{background:#111;color:#fff}
+.panel{padding:0 max(16px,4vw) max(18px,env(safe-area-inset-bottom));position:relative;z-index:2}
+.meta{display:flex;justify-content:space-between;gap:12px;font-size:14px;color:var(--mute);margin-bottom:6px}
+#pn{font-size:clamp(34px,10vw,64px);overflow-wrap:anywhere}
+#pp{font-size:clamp(20px,5.5vw,28px);font-weight:500;margin:8px 0 14px}
+.acts{display:flex;gap:8px;align-items:center}
+.nav{flex:none;width:50px;height:50px;border-radius:50%;border:1px solid var(--line);background:transparent;cursor:pointer;display:grid;place-items:center;font-size:20px}
+.stops i{position:absolute;left:0;width:1px;height:1px;scroll-snap-align:start;pointer-events:none}
+@media (min-width:760px){.view{perspective:1300px}}
+</style>
+<section id="spin" aria-label="Closet carousel">
+  <div class="stage">
+    <header class="top">
+      <a class="logo" href="#spin">Anika's closet</a>
+      <nav class="chips" aria-label="Filter">
+        <button id="f-sell" data-f="sell" aria-pressed="true">Shop</button>
+        <button id="f-borrow" data-f="borrow" aria-pressed="false">Borrow jackets</button>
+      </nav>
+    </header>
+    <div class="view" id="view"><div id="ring"></div></div>
+    <div class="panel" aria-live="polite">
+      <div class="meta"><span id="pc"></span><span id="pb"></span></div>
+      <h1 id="pn">Shop Anika's closet</h1>
+      <p id="pp"></p>
+      <div class="acts"><button class="nav" id="prev" aria-label="Previous item">‹</button><div class="acts" id="pa" style="flex:1"></div><button class="nav" id="next" aria-label="Next item">›</button></div>
+    </div>
+  </div>
+  <div class="stops" id="stops"></div>
+</section>
+
+<style>
+.band{padding-block:clamp(48px,8vw,96px);padding-left:max(4vw,16px);padding-right:max(4vw,16px);border-top:1px solid var(--line)}
+.wrap{max-width:1240px;margin:0 auto}
+.band h2{font-size:clamp(40px,10vw,72px);margin-bottom:10px}
+.lede{color:var(--mute);margin:0 0 28px;max-width:52ch}
+.sample{font-size:13px;color:var(--mute);margin:24px 0 0}
+.cats{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 22px}
+.cats button{min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:transparent;font-size:14px;font-weight:500;cursor:pointer}
+.cats button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.rack{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:28px 12px}
+.tile{display:block;text-align:left;border:0;padding:0;background:none;cursor:pointer}
+.tile .card{position:relative;left:auto;top:auto;margin:0;width:100%;height:auto;aspect-ratio:10/13;display:block}
+.tile h3{font-size:17px;letter-spacing:-.01em;margin-top:10px;font-weight:500}
+.tile p{margin:2px 0 0;font-size:14px;color:var(--mute)}
+.tile.is-sold .card{opacity:.45}
+</style>
+<section class="band" id="borrow">
+  <div class="wrap">
+    <h2>Jackets to borrow</h2>
+    <p class="lede">Free while I'm abroad. First to ask gets it. Pretty please with sprinkles, give it back the way you got it.</p>
+    <div class="rack" id="bgrid"></div>
+  </div>
+</section>
+
+<section class="band" id="rack">
+  <div class="wrap">
+    <h2>Everything for sale</h2>
+    <p class="lede">Tap a piece to see more photos, try it on, or pay.</p>
+    <div class="cats" id="cats"></div>
+    <div class="rack" id="grid"></div>
+    
+  </div>
+</section>
+
+<style>
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:40px 48px}
+.cols h3{font-size:28px;margin-bottom:14px}
+.steps{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+.steps li{padding:14px 0;border-bottom:1px solid var(--line)}
+.steps b{font-weight:600}
+footer{padding:40px max(4vw,16px) calc(40px + env(safe-area-inset-bottom));border-top:1px solid var(--line);display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;color:var(--mute);font-size:14px}
+footer strong{color:var(--ink);font-weight:600}
+</style>
+<section class="band" id="how">
+  <div class="wrap">
+    <h2>How it works</h2>
+    <p class="lede">I'm heading abroad, so the closet is open to friends. First come, first served.</p>
+    <div class="cols">
+      <div>
+        <h3>Buying</h3>
+        <ul class="steps">
+          <li><b>Try it on.</b> “Try on” texts me which piece you want to see.</li>
+          <li><b>Pay on Venmo.</b> “Buy” opens Venmo (@pinkypie123) with the price and piece filled in. Then tap “I've Venmo'd”.</li>
+          <li><b>It's yours.</b> I check Venmo and mark it sold. First payment gets it.</li>
+          <li><b>Pickup.</b> I'll bring it to the lounge every night.</li>
+        </ul>
+      </div>
+      <div>
+        <h3>Borrowing jackets</h3>
+        <ul class="steps">
+          <li><b>Free.</b> I can't take jackets abroad, so wear them while I'm gone.</li>
+          <li><b>First to ask gets it.</b> Try it on first if you want.</li>
+          <li><b>Pickup.</b> I'll bring it to the lounge every night.</li>
+          <li><b>Pretty please with sprinkles,</b> give it back the way you got it.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer><strong>Anika's closet</strong><span>For friends. Please don't pass the link around.</span></footer>
+
+<style>
+#sheet{position:fixed;inset:0;z-index:50;display:grid;align-items:end}
+#sheet[hidden]{display:none}
+.scrim{position:absolute;inset:0;background:#0006;animation:fade .2s ease}
+#sheet article{position:relative;background:var(--bg);color:var(--ink);border-radius:20px 20px 0 0;max-height:92vh;max-height:92svh;overflow:auto;overscroll-behavior:contain;animation:up .28s cubic-bezier(.2,.8,.2,1);padding-bottom:env(safe-area-inset-bottom)}
+@media (min-width:760px){#sheet{place-items:center}#sheet article{border-radius:20px;width:min(760px,92vw);display:grid;grid-template-columns:1fr 1fr}}
+.x{position:absolute;right:12px;top:12px;z-index:2;width:44px;height:44px;border-radius:50%;border:0;background:#fff;color:#111;font-size:22px;cursor:pointer;box-shadow:0 2px 10px #0003}
+.pic{position:relative;background:#fff;width:100%}
+.gal{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;aspect-ratio:4/5;max-height:60svh}
+.gal::-webkit-scrollbar{display:none}
+.gal img{flex:0 0 100%;width:100%;height:100%;object-fit:contain;scroll-snap-align:center;display:block}
+.gcount{position:absolute;right:12px;bottom:12px;background:#000a;color:#fff;font-size:13px;font-weight:600;padding:3px 10px;border-radius:999px}
+.gnav{position:absolute;top:50%;transform:translateY(-50%);width:40px;height:40px;border-radius:50%;border:0;background:#fffd;color:#111;font-size:20px;cursor:pointer;display:grid;place-items:center}
+.gnav.l{left:10px}.gnav.r{right:10px}
+@media (min-width:760px){.gal{max-height:none;height:100%}}
+.sb{padding:20px 18px 24px}
+.sb .meta{justify-content:flex-start}
+.sb h2{font-size:clamp(34px,9vw,48px)}
+.sp{font-size:22px;font-weight:500;margin:8px 0 10px}
+.desc{margin:0 0 18px;color:var(--mute)}
+.pledge{background:var(--soft);border-radius:14px;padding:14px 16px;margin:0 0 14px;font-size:15px}
+.pledge ul{margin:0 0 12px;padding-left:18px}
+.pledge label{display:flex;gap:10px;align-items:flex-start;font-weight:600;cursor:pointer}
+.pledge input{width:22px;height:22px;margin:0;accent-color:var(--ink);flex:none}
+.sb .acts{flex-wrap:wrap}
+.sb .acts .btn{flex:1 1 140px}
+.sb .acts .btn.p{flex-basis:100%}
+.fine{font-size:13px;color:var(--mute);margin:14px 0 0}
+.fine a{color:var(--ink)}
+#toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:60;background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:999px;font-size:15px;font-weight:500;width:max-content;max-width:calc(100vw - 32px);text-align:center}
+#toast[hidden]{display:none}
+@keyframes up{from{transform:translateY(40px);opacity:0}}
+@keyframes fade{from{opacity:0}}
+</style>
+<div id="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="sn">
+  <div class="scrim" data-x></div>
+  <article>
+    <button class="x" data-x aria-label="Close">×</button>
+    <div class="pic" id="spic"></div>
+    <div class="sb">
+      <p class="meta" id="smeta"></p>
+      <h2 id="sn"></h2>
+      <p class="sp" id="sp"></p>
+      <p class="desc" id="sd"></p>
+      <div class="pledge" id="pledge" hidden>
+        <ul>
+          <li>Free to borrow. First friend to ask gets it.</li>
+          <li>Pretty please with sprinkles, give it back the way you got it.</li>
+        </ul>
+        <label for="ok"><input type="checkbox" id="ok"> Pinky promise.</label>
+      </div>
+      <div class="acts" id="sa"></div>
+      <p class="fine" id="sf"></p>
+    </div>
+  </article>
+</div>
+<div id="toast" hidden role="status"></div>
+
+<script>
+{
+/* ===== Settings: fill these in ===== */
+const ME = {
+  venmo: "pinkypie123", // Venmo username, no @
+  phone: "+17327701721", // phone number for texts
+  returnBy: ""        // e.g. "by June 1" (blank shows "when I'm home")
+};
+
+/* ===== Items =====
+   kind: "sell" or "borrow"; status: "available", "pending", "sold", "out"
+   imgs: photo numbers, first one is the cover */
+const ITEMS = [
+  {name:"Cashmere crewneck", cat:"Sweaters", price:40, imgs:["6087","6088"], desc:"Brand new. Soft oatmeal cashmere."},
+  {name:"Brown henley sweater", brand:"Designed by Si", cat:"Sweaters", price:15, imgs:["6055"], desc:"Chunky brown knit with a button placket."},
+  {name:"Black satin lace cami", cat:"Tops", price:8, imgs:["6056"], desc:"Satin with lace trim. Too big for me."},
+  {name:"Mustard brocade top", cat:"Tops", price:18, imgs:["6066"], desc:"Sleeves are cut, but it's super cute. Runs a bit small."},
+  {name:"Yellow tiered top", cat:"Tops", price:8, imgs:["6061"], desc:"Sheer yellow ruffle tiers on thin straps."},
+  {name:"White smocked cami", cat:"Tops", price:8, imgs:["6060"], desc:"Smocked white cami with a little bow."},
+  {name:"White ruffle top", cat:"Tops", price:10, imgs:["6081","6082"], desc:"Tiered chiffon ruffles, fully lined."},
+  {name:"Pink O-ring halter", cat:"Tops", price:10, imgs:["6077","6078","6079"], desc:"Draped pink jersey with a striped O-ring cutout."},
+  {name:"Green halter top", cat:"Tops", price:15, imgs:["6085","6086"], desc:"Kelly green jersey with a tie neck and banded hem."},
+  {name:"Baby blue velvet tube top", cat:"Tops", price:8, imgs:["6112"], desc:"Stretchy velvet with side slits."},
+  {name:"Black striped tank", brand:"Brandy Melville", cat:"Tops", price:8, imgs:["6067"], desc:"Fine stripe, thin straps."},
+  {name:"Scarf-print halter dress", cat:"Dresses", price:14, imgs:["6089","6090"], desc:"Silky scarf print with a tie halter neck."},
+  {name:"Turquoise tiered skirt", cat:"Bottoms", price:16, imgs:["6083"], desc:"Flowy tiers with embroidered trim."},
+  {name:"Burgundy leather mini skirt", cat:"Bottoms", price:15, imgs:["6058"], desc:"Faux leather mini with front pockets."},
+  {name:"Studded denim mini skirt", brand:"Edikted", cat:"Bottoms", price:12, imgs:["6071","6074"], desc:"Light wash with gold studs."},
+  {name:"Embroidered denim skirt", cat:"Bottoms", price:15, imgs:["6073","6072"], desc:"Rainbow embroidered pockets. Really short."},
+  {name:"Olive shorts", brand:"Edikted", cat:"Bottoms", price:15, imgs:["6057"], desc:"Brand new, tags still on."},
+  {name:"Brown studded shorts", brand:"Edikted", cat:"Bottoms", price:12, imgs:["6059"], desc:"Brown with grommets and a belt."},
+  {name:"Navy trousers", brand:"Brandy Melville", cat:"Bottoms", price:18, imgs:["6062","6063"], desc:"Dark navy, straight leg. Makes your butt look big (the good way)."},
+  {name:"Linen maxi skirt", brand:"NA-KD", cat:"Bottoms", price:24, imgs:["nakd","6075","6076"], desc:"Beige linen, long and easy."},
+  {name:"Navy athletic skort", cat:"Bottoms", price:10, imgs:["6080"], desc:"Navy with a red waistband."},
+  {name:"On Cloud sneakers", brand:"On", size:"8", cat:"Shoes", price:30, imgs:["6113","6114"], desc:"Worn like 3 times, just too big for me."},
+  {name:"Brown patent Chelsea boots", brand:"Zara", size:"7.5/8", cat:"Shoes", price:25, imgs:["6095","6096","6097"], desc:"Glossy brogue Chelsea boots."},
+  {name:"Houndstooth ballet flats", size:"8", cat:"Shoes", price:12, imgs:["6099","6098","6100"], desc:"Brown houndstooth with bows."},
+  {name:"Burgundy suede sneakers", size:"38", cat:"Shoes", price:15, imgs:["6101","6102","6103"], desc:"Alohas dupes, with lace ribbon laces."},
+  {name:"Gold cameo necklace", brand:"En Route", cat:"Jewelry", price:12, imgs:["6108","6109"], desc:"Gold chain with pink cameos and green stones."},
+  {name:"Turquoise pendant necklace", cat:"Jewelry", price:10, imgs:["6110","6111"], desc:"Thrifted. Silver bead chain with a turquoise drop."},
+
+  {name:"Pink faux fur jacket", kind:"borrow", imgs:["6121","6122","6123","6124"], desc:"Soft blush faux fur. Warmest one."},
+  {name:"Striped quilted jacket", kind:"borrow", imgs:["6118","6119","6120"], desc:"Red and blue stripe with knot buttons."},
+  {name:"Gold brocade jacket", kind:"borrow", imgs:["6129","6130"], desc:"Cropped, gold paisley brocade."}
+].map(it => ({kind:"sell", status:"available", brand:"", size:"", ...it}))
+ .sort((a, b) => (a.kind === b.kind ? 0 : a.kind === "sell" ? -1 : 1) || (a.price || 0) - (b.price || 0))
+ .map((it, i) => ({...it, id:i}));
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const enc = encodeURIComponent;
+const ios = /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent);
+const ret = ME.returnBy || "when I'm home";
+
+
+let mine = [];
+try { mine = JSON.parse(localStorage.getItem("closet-bought") || "[]"); } catch (e) {}
+const isMine = it => mine.includes(it.name);
+function markMine(it){ if (!isMine(it)) mine.push(it.name); try { localStorage.setItem("closet-bought", JSON.stringify(mine)); } catch (e) {} }
+const thumb = n => `img/t/${n}.jpg`, big = n => `img/${n}.jpg`;
+const face = it => `<img src="${thumb(it.imgs[0])}" alt="${esc(it.name)}" loading="lazy" decoding="async">`;
+const TAG = {pending:"Payment pending", sold:"Sold", out:"Borrowed"};
+const tag = it => isMine(it) && it.status === "available" ? `<span class="tag sold">You Venmo'd</span>` : TAG[it.status] ? `<span class="tag ${it.status === "sold" ? "sold" : ""}">${TAG[it.status]}</span>` : "";
+const priceText = it => it.kind === "borrow" ? "Free to borrow" : "$" + it.price;
+const details = it => [it.kind === "borrow" ? "Jacket" : it.cat, it.brand, it.size && "size " + it.size].filter(Boolean).join(" · ");
+const sms = msg => ME.phone ? `sms:${ME.phone}${ios ? "&" : "?"}body=${enc(msg)}` : "";
+const venmo = it => ME.venmo ? `https://venmo.com/${enc(ME.venmo)}?txn=pay&amount=${it.price}&note=${enc("Anika's closet – " + it.name)}` : "";
+
+function link(href, label, cls, why){
+  return href
+    ? `<a class="btn ${cls}" href="${esc(href)}" target="_blank" rel="noopener">${label}</a>`
+    : `<button class="btn ${cls} off" data-why="${esc(why)}">${label}</button>`;
+}
+
+function actions(it, inSheet){
+  const tryMsg = `Hi Anika! Can I try on the ${it.name} from your closet?`;
+  if (it.status === "sold") return `<button class="btn off" data-why="This one's already sold.">Sold</button>`;
+  if (it.status === "pending") return `<button class="btn off" data-why="Someone just paid. Waiting on Anika to confirm.">Payment pending</button>`;
+  if (it.status === "out") return `<button class="btn off" data-why="A friend is borrowing this right now.">Borrowed right now</button>`;
+  const tryBtn = link(sms(tryMsg), "Try on", "", "Anika's number isn't added yet.");
+  if (it.kind === "borrow") {
+    if (!inSheet) return tryBtn + `<button class="btn p" data-open="1">Borrow</button>`;
+    if (!$("#ok").checked) return tryBtn + `<button class="btn p off" data-why="Tick the promise first.">Request to borrow</button>`;
+    const msg = `Hi Anika! I'd love to borrow the ${it.name}. Pretty please with sprinkles, I'll give it back the way I got it.`;
+    return tryBtn + link(sms(msg), "Request to borrow", "p", "Anika's number isn't added yet.");
+  }
+  if (isMine(it)) return `<button class="btn p" data-open="1">Venmo'd, waiting on Anika</button>`;
+  if (!inSheet) return tryBtn + `<button class="btn p" data-open="1">Buy $${it.price}</button>`;
+  return link(venmo(it), "Pay $" + it.price + " on Venmo", "p", "") + `<button class="btn" data-paid="1">I've Venmo'd</button>` + tryBtn;
+}
+
+/* ===== Ring ===== */
+let filter = "sell", cat = "All", list = [], cur = -1, step = 30, R = 400, STOP = 300, cards = [], raf = 0, lastW = 0, sheetItem = null;
+const spin = $("#spin"), ring = $("#ring");
+const CATS = ["All", ...new Set(ITEMS.filter(i => i.kind === "sell").map(i => i.cat))];
+
+const tile = it => `<button class="tile ${it.status === "sold" ? "is-sold" : ""}" data-g="${it.id}"><span class="card"><span class="face">${face(it)}</span>${tag(it)}</span><h3>${esc(it.name)}</h3><p>${esc(priceText(it))}</p></button>`;
+
+function grids(){
+  $("#cats").innerHTML = CATS.map(c => `<button data-c="${esc(c)}" aria-pressed="${c === cat}">${esc(c)}</button>`).join("");
+  $("#grid").innerHTML = ITEMS.filter(i => i.kind === "sell" && (cat === "All" || i.cat === cat)).map(tile).join("");
+  $("#bgrid").innerHTML = ITEMS.filter(i => i.kind === "borrow").map(tile).join("");
+}
+
+function build(){
+  list = ITEMS.filter(i => i.kind === filter);
+  ring.innerHTML = list.map((it, i) =>
+    `<button class="card" data-i="${i}" aria-label="${esc(it.name)}, ${esc(priceText(it))}"><span class="face">${face(it)}</span>${tag(it)}</button>`).join("");
+  cards = [...ring.children];
+  cur = -1;
+  layout();
+}
+
+function layout(){
+  lastW = innerWidth;
+  const h = document.documentElement.clientHeight;
+  const vh = $("#view").clientHeight || h * .5;
+  const w = Math.max(120, Math.min(innerWidth * .5, 260, vh * .78 / 1.32));
+  const slots = Math.max(list.length, 16);
+  step = 360 / slots;
+  R = (w / 2) / Math.tan(Math.PI / slots) * 1.1;
+  document.documentElement.style.setProperty("--cw", w + "px");
+  cards.forEach((c, i) => c.style.transform = `rotateY(${i * step}deg) translateZ(${R}px)`);
+  STOP = Math.round(Math.max(200, h * .3));
+  spin.style.height = `calc(100svh + ${Math.max(0, list.length - 1) * STOP}px)`;
+  $("#stops").innerHTML = list.map((_, i) => `<i style="top:${i * STOP}px"></i>`).join("");
+  frame();
+}
+
+function frame(){
+  const n = list.length;
+  let p = (scrollY - spin.offsetTop) / STOP;
+  p = Math.max(0, Math.min(n - 1, p));
+  ring.style.transform = `translateY(${-R * .16}px) translateZ(${-R}px) rotateX(-10deg) rotateY(${-p * step}deg)`;
+  const slots = 360 / step;
+  cards.forEach((c, i) => {
+    let d = Math.abs(i - p) % slots; d = Math.min(d, slots - d);
+    const cos = Math.cos(d * step * Math.PI / 180);
+    c.style.opacity = (0.3 + 0.7 * Math.max(0, cos)).toFixed(2);
+    c.style.visibility = cos < -0.2 && list.length > 24 ? "hidden" : "";
+  });
+  const k = Math.round(p);
+  if (k !== cur) { cur = k; panel(); }
+}
+
+function panel(){
+  const it = list[cur];
+  if (!it) { $("#pn").textContent = "Nothing here yet"; $("#pp").textContent = ""; $("#pb").textContent = ""; $("#pc").textContent = ""; $("#pa").innerHTML = ""; return; }
+  $("#pn").textContent = it.name;
+  $("#pp").textContent = priceText(it);
+  $("#pc").textContent = `${cur + 1} / ${list.length}`;
+  $("#pb").textContent = details(it);
+  $("#pa").innerHTML = actions(it, false);
+}
+
+function go(i){
+  i = Math.max(0, Math.min(list.length - 1, i));
+  scrollTo({top: spin.offsetTop + i * STOP, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"});
+}
+
+/* ===== Sheet ===== */
+function open(it){
+  sheetItem = it;
+  $("#ok").checked = false;
+  const many = it.imgs.length > 1;
+  $("#spic").innerHTML = `<div class="gal" id="gal">${it.imgs.map((n, k) => `<img src="${big(n)}" alt="${esc(it.name)}, photo ${k + 1}" ${k ? 'loading="lazy"' : ""} decoding="async">`).join("")}</div>${tag(it)}`
+    + (many ? `<button class="gnav l" id="gl" aria-label="Previous photo">‹</button><button class="gnav r" id="gr" aria-label="Next photo">›</button><span class="gcount" id="gc">1 / ${it.imgs.length}</span>` : "");
+  if (many) {
+    const g = $("#gal");
+    const at = () => Math.round(g.scrollLeft / g.clientWidth);
+    g.addEventListener("scroll", () => { $("#gc").textContent = `${at() + 1} / ${it.imgs.length}`; }, {passive: true});
+    $("#gl").onclick = () => g.scrollTo({left: (at() - 1) * g.clientWidth, behavior: "smooth"});
+    $("#gr").onclick = () => g.scrollTo({left: (at() + 1) * g.clientWidth, behavior: "smooth"});
+  }
+  $("#smeta").textContent = details(it);
+  $("#sn").textContent = it.name;
+  $("#sp").textContent = priceText(it);
+  $("#sd").textContent = it.desc || "";
+  $("#pledge").hidden = !(it.kind === "borrow" && it.status === "available");
+  $("#sa").innerHTML = actions(it, true);
+  $("#sf").innerHTML = it.kind === "sell" && it.status === "available"
+    ? (isMine(it) ? "Thanks! Anika will see your Venmo and mark it sold for everyone." : `Pay @${esc(ME.venmo)} on Venmo, then tap “I've Venmo'd”. First payment gets it.`)
+    : (it.kind === "borrow" && it.status === "available" ? "Requests go to Anika by text. First to ask gets it." : "");
+  $("#sheet").hidden = false;
+  document.body.style.overflow = "hidden";
+  $(".x").focus();
+}
+function close(){ $("#sheet").hidden = true; document.body.style.overflow = ""; sheetItem = null; }
+
+let tt = 0;
+function toast(msg){ const t = $("#toast"); t.textContent = msg; t.hidden = false; clearTimeout(tt); tt = setTimeout(() => t.hidden = true, 2400); }
+
+/* ===== Events ===== */
+addEventListener("scroll", () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; frame(); }); }, {passive: true});
+addEventListener("resize", () => { if (innerWidth !== lastW) layout(); else frame(); });
+ring.addEventListener("click", e => { const c = e.target.closest(".card"); if (!c) return; const i = +c.dataset.i; i === cur ? open(list[i]) : go(i); });
+document.addEventListener("click", e => {
+  const g = e.target.closest("[data-g]"); if (g) open(ITEMS[+g.dataset.g]);
+  const c = e.target.closest("[data-c]"); if (c) { cat = c.dataset.c; grids(); }
+  const b = e.target.closest("[data-why]"); if (b) toast(b.dataset.why);
+  if (e.target.closest("[data-paid]") && sheetItem) { markMine(sheetItem); toast("Got it! Anika will confirm and mark it sold."); const it = sheetItem; open(it); grids(); build(); }
+  if (e.target.closest("[data-x]")) close();
+});
+$("#prev").addEventListener("click", () => go(cur - 1));
+$("#next").addEventListener("click", () => go(cur + 1));
+$("#pa").addEventListener("click", e => { if (e.target.closest("[data-open]")) open(list[cur]); });
+$("#ok").addEventListener("change", () => { if (sheetItem) $("#sa").innerHTML = actions(sheetItem, true); });
+document.querySelector(".chips").addEventListener("click", e => {
+  const b = e.target.closest("[data-f]"); if (!b) return;
+  filter = b.dataset.f;
+  document.querySelectorAll(".chips button").forEach(x => x.setAttribute("aria-pressed", x === b));
+  build();
+  if (scrollY > spin.offsetTop) scrollTo({top: spin.offsetTop});
+});
+addEventListener("keydown", e => {
+  if (!$("#sheet").hidden) { if (e.key === "Escape") close(); return; }
+  if (scrollY > spin.offsetTop + (list.length - 1) * STOP + 10) return;
+  if (e.key === "ArrowRight" || e.key === "ArrowDown") { e.preventDefault(); go(cur + 1); }
+  if (e.key === "ArrowLeft" || e.key === "ArrowUp") { e.preventDefault(); go(cur - 1); }
+});
+
+grids();
+build();
+}
+</script>
+</body>
+</html>
