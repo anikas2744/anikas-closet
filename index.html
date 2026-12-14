@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Shop Anika's closet</title>
-<meta name="claude:search" content="A phone-first closet sale page where friends spin through a 3D ring of clothing photos by scrolling. Each piece has a photo gallery, a try-on request and a pay-by-Venmo button; a separate section lists jackets that are free to borrow with a care promise. Clean white layout with large black type, like a minimal fashion lookbook or resale storefront.">
+<meta name="claude:search" content="A phone-first closet sale page where friends swipe sideways through a 3D ring of clothing photos. Each piece has a photo gallery, a try-on request and a pay-by-Venmo button; a separate section lists jackets that are free to borrow with a care promise. Clean white layout with large black type, like a minimal fashion lookbook or resale storefront.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -13,7 +13,7 @@
 :root,:root[data-theme]{color-scheme:light;--bg:#ffffff;--ink:#111111;--mute:#8a8a8a;--soft:#f1f1f1;--line:#e6e6e6}
 html{background:#fff}
 *{box-sizing:border-box;min-width:0}
-html{scroll-snap-type:y proximity;-webkit-text-size-adjust:100%}
+html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Inter Tight",system-ui,-apple-system,sans-serif;overflow-x:clip}
 h1,h2,h3{font-weight:600;line-height:1;letter-spacing:-.03em;margin:0}
 button{font:inherit;color:inherit}
@@ -28,7 +28,7 @@ button{font:inherit;color:inherit}
 
 <style>
 #spin{position:relative}
-.stage{position:sticky;top:0;height:100vh;height:100svh;display:grid;grid-template-rows:auto minmax(0,1fr) auto;overflow:hidden}
+.stage{position:relative;height:100vh;height:100svh;min-height:560px;max-height:900px;display:grid;grid-template-rows:auto minmax(0,1fr) auto;overflow:hidden}
 .top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px max(16px,4vw) 0}
 .logo{font-size:15px;font-weight:600;letter-spacing:-.01em;text-decoration:none;color:var(--ink)}
 .chips{display:flex;gap:4px;padding:3px;border-radius:999px;background:var(--soft)}
@@ -49,7 +49,9 @@ button{font:inherit;color:inherit}
 #pp{font-size:clamp(20px,5.5vw,28px);font-weight:500;margin:8px 0 14px}
 .acts{display:flex;gap:8px;align-items:center}
 .nav{flex:none;width:50px;height:50px;border-radius:50%;border:1px solid var(--line);background:transparent;cursor:pointer;display:grid;place-items:center;font-size:20px}
-.stops i{position:absolute;left:0;width:1px;height:1px;scroll-snap-align:start;pointer-events:none}
+.view{touch-action:pan-y;user-select:none;-webkit-user-select:none;cursor:grab}
+.view img{-webkit-user-drag:none;pointer-events:none}
+.hint{position:absolute;left:0;right:0;bottom:4px;margin:0;text-align:center;font-size:13px;color:var(--mute);pointer-events:none}
 @media (min-width:760px){.view{perspective:1300px}}
 </style>
 <section id="spin" aria-label="Closet carousel">
@@ -61,7 +63,7 @@ button{font:inherit;color:inherit}
         <button id="f-borrow" data-f="borrow" aria-pressed="false">Borrow jackets</button>
       </nav>
     </header>
-    <div class="view" id="view"><div id="ring"></div></div>
+    <div class="view" id="view"><div id="ring"></div><p class="hint">Swipe left or right to browse</p></div>
     <div class="panel" aria-live="polite">
       <div class="meta"><span id="pc"></span><span id="pb"></span></div>
       <h1 id="pn">Shop Anika's closet</h1>
@@ -69,7 +71,6 @@ button{font:inherit;color:inherit}
       <div class="acts"><button class="nav" id="prev" aria-label="Previous item">‹</button><div class="acts" id="pa" style="flex:1"></div><button class="nav" id="next" aria-label="Next item">›</button></div>
     </div>
   </div>
-  <div class="stops" id="stops"></div>
 </section>
 
 <style>
@@ -123,8 +124,8 @@ footer strong{color:var(--ink);font-weight:600}
       <div>
         <h3>Buying</h3>
         <ul class="steps">
-          <li><b>Try it on.</b> “Try on” texts me which piece you want to see.</li>
-          <li><b>Pay on Venmo.</b> “Buy” opens Venmo (@pinkypie123) with the price and piece filled in. Then tap “I've Venmo'd”.</li>
+          <li><b>Try it on.</b> Tap “Ask to try on” with your name and I get a heads-up.</li>
+          <li><b>Pay on Venmo.</b> “Buy” opens Venmo (@pinkypie123) with the price and piece filled in. Then tap “I've Venmo'd” so I know it's yours.</li>
           <li><b>It's yours.</b> I check Venmo and mark it sold. First payment gets it.</li>
           <li><b>Pickup.</b> I'll bring it to the lounge every night.</li>
         </ul>
@@ -133,7 +134,7 @@ footer strong{color:var(--ink);font-weight:600}
         <h3>Borrowing jackets</h3>
         <ul class="steps">
           <li><b>Free.</b> I can't take jackets abroad, so wear them while I'm gone.</li>
-          <li><b>First to ask gets it.</b> Try it on first if you want.</li>
+          <li><b>First to claim gets it.</b> Add your name and tap “Claim it”. Try it on first if you want.</li>
           <li><b>Pickup.</b> I'll bring it to the lounge every night.</li>
           <li><b>Pretty please with sprinkles,</b> give it back the way you got it.</li>
         </ul>
@@ -168,6 +169,10 @@ footer strong{color:var(--ink);font-weight:600}
 .pledge ul{margin:0 0 12px;padding-left:18px}
 .pledge label{display:flex;gap:10px;align-items:flex-start;font-weight:600;cursor:pointer}
 .pledge input{width:22px;height:22px;margin:0;accent-color:var(--ink);flex:none}
+.who[hidden]{display:none}
+.who{display:grid;gap:6px;font-size:14px;font-weight:600;margin:0 0 12px}
+.who input{font:inherit;font-size:16px;font-weight:400;min-height:48px;padding:0 14px;border:1px solid var(--line);border-radius:12px;background:#fff;color:var(--ink)}
+.who input:focus{outline:2px solid var(--ink);outline-offset:1px}
 .sb .acts{flex-wrap:wrap}
 .sb .acts .btn{flex:1 1 140px}
 .sb .acts .btn.p{flex-basis:100%}
@@ -190,11 +195,12 @@ footer strong{color:var(--ink);font-weight:600}
       <p class="desc" id="sd"></p>
       <div class="pledge" id="pledge" hidden>
         <ul>
-          <li>Free to borrow. First friend to ask gets it.</li>
+          <li>Free to borrow. First friend to claim it gets it.</li>
           <li>Pretty please with sprinkles, give it back the way you got it.</li>
         </ul>
         <label for="ok"><input type="checkbox" id="ok"> Pinky promise.</label>
       </div>
+      <label class="who" id="wholab" for="who">Your name<input id="who" name="who" autocomplete="name" placeholder="So Anika knows who it is"></label>
       <div class="acts" id="sa"></div>
       <p class="fine" id="sf"></p>
     </div>
@@ -207,7 +213,8 @@ footer strong{color:var(--ink);font-weight:600}
 /* ===== Settings: fill these in ===== */
 const ME = {
   venmo: "pinkypie123", // Venmo username, no @
-  phone: "+17327701721", // phone number for texts
+  phone: "+17327701721", // phone number for texts (fallback)
+  email: "anikas274@gmail.com", // claim notifications go here
   returnBy: ""        // e.g. "by June 1" (blank shows "when I'm home")
 };
 
@@ -277,25 +284,23 @@ function link(href, label, cls, why){
 }
 
 function actions(it, inSheet){
-  const tryMsg = `Hi Anika! Can I try on the ${it.name} from your closet?`;
   if (it.status === "sold") return `<button class="btn off" data-why="This one's already sold.">Sold</button>`;
   if (it.status === "pending") return `<button class="btn off" data-why="Someone just paid. Waiting on Anika to confirm.">Payment pending</button>`;
   if (it.status === "out") return `<button class="btn off" data-why="A friend is borrowing this right now.">Borrowed right now</button>`;
-  const tryBtn = link(sms(tryMsg), "Try on", "", "Anika's number isn't added yet.");
+  if (!inSheet) return `<button class="btn" data-open="1">Try on</button><button class="btn p" data-open="1">${it.kind === "borrow" ? "Borrow" : "Buy $" + it.price}</button>`;
+  const tryBtn = `<button class="btn" data-claim="try">Ask to try on</button>`;
   if (it.kind === "borrow") {
-    if (!inSheet) return tryBtn + `<button class="btn p" data-open="1">Borrow</button>`;
-    if (!$("#ok").checked) return tryBtn + `<button class="btn p off" data-why="Tick the promise first.">Request to borrow</button>`;
-    const msg = `Hi Anika! I'd love to borrow the ${it.name}. Pretty please with sprinkles, I'll give it back the way I got it.`;
-    return tryBtn + link(sms(msg), "Request to borrow", "p", "Anika's number isn't added yet.");
+    if (!$("#ok").checked) return `<button class="btn p off" data-why="Pinky promise first.">Claim it</button>` + tryBtn;
+    return `<button class="btn p" data-claim="borrow">Claim it</button>` + tryBtn;
   }
-  if (isMine(it)) return `<button class="btn p" data-open="1">Venmo'd, waiting on Anika</button>`;
-  if (!inSheet) return tryBtn + `<button class="btn p" data-open="1">Buy $${it.price}</button>`;
-  return link(venmo(it), "Pay $" + it.price + " on Venmo", "p", "") + `<button class="btn" data-paid="1">I've Venmo'd</button>` + tryBtn;
+  if (isMine(it)) return `<button class="btn off" data-why="Anika's been told. She'll mark it sold once she sees your Venmo.">Venmo'd, waiting on Anika</button>`;
+  return link(venmo(it), "Pay $" + it.price + " on Venmo", "p", "") + `<button class="btn" data-claim="paid">I've Venmo'd</button>` + tryBtn;
 }
 
 /* ===== Ring ===== */
-let filter = "sell", cat = "All", list = [], cur = -1, step = 30, R = 400, STOP = 300, cards = [], raf = 0, lastW = 0, sheetItem = null;
-const spin = $("#spin"), ring = $("#ring");
+let filter = "sell", cat = "All", list = [], cur = -1, step = 30, R = 400, cw = 160, pos = 0, anim = 0, wrap = false, cards = [], lastW = 0, sheetItem = null;
+const ring = $("#ring"), view = $("#view");
+const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const CATS = ["All", ...new Set(ITEMS.filter(i => i.kind === "sell").map(i => i.cat))];
 
 const tile = it => `<button class="tile ${it.status === "sold" ? "is-sold" : ""}" data-g="${it.id}"><span class="card"><span class="face">${face(it)}</span>${tag(it)}</span><h3>${esc(it.name)}</h3><p>${esc(priceText(it))}</p></button>`;
@@ -311,39 +316,35 @@ function build(){
   ring.innerHTML = list.map((it, i) =>
     `<button class="card" data-i="${i}" aria-label="${esc(it.name)}, ${esc(priceText(it))}"><span class="face">${face(it)}</span>${tag(it)}</button>`).join("");
   cards = [...ring.children];
-  cur = -1;
+  cur = -1; pos = 0;
   layout();
 }
 
 function layout(){
   lastW = innerWidth;
-  const h = document.documentElement.clientHeight;
-  const vh = $("#view").clientHeight || h * .5;
-  const w = Math.max(120, Math.min(innerWidth * .5, 260, vh * .78 / 1.32));
+  const vh = view.clientHeight || innerHeight * .5;
+  cw = Math.max(120, Math.min(innerWidth * .5, 260, vh * .78 / 1.32));
   const slots = Math.max(list.length, 16);
+  wrap = list.length >= 16;
   step = 360 / slots;
-  R = (w / 2) / Math.tan(Math.PI / slots) * 1.1;
-  document.documentElement.style.setProperty("--cw", w + "px");
+  R = (cw / 2) / Math.tan(Math.PI / slots) * 1.1;
+  document.documentElement.style.setProperty("--cw", cw + "px");
   cards.forEach((c, i) => c.style.transform = `rotateY(${i * step}deg) translateZ(${R}px)`);
-  STOP = Math.round(Math.max(200, h * .3));
-  spin.style.height = `calc(100svh + ${Math.max(0, list.length - 1) * STOP}px)`;
-  $("#stops").innerHTML = list.map((_, i) => `<i style="top:${i * STOP}px"></i>`).join("");
   frame();
 }
 
+const norm = i => { const n = list.length; return wrap ? ((i % n) + n) % n : Math.max(0, Math.min(n - 1, i)); };
+
 function frame(){
-  const n = list.length;
-  let p = (scrollY - spin.offsetTop) / STOP;
-  p = Math.max(0, Math.min(n - 1, p));
-  ring.style.transform = `translateY(${-R * .16}px) translateZ(${-R}px) rotateX(-10deg) rotateY(${-p * step}deg)`;
+  ring.style.transform = `translateY(${-R * .16}px) translateZ(${-R}px) rotateX(-10deg) rotateY(${-pos * step}deg)`;
   const slots = 360 / step;
   cards.forEach((c, i) => {
-    let d = Math.abs(i - p) % slots; d = Math.min(d, slots - d);
+    let d = Math.abs(i - pos) % slots; d = Math.min(d, slots - d);
     const cos = Math.cos(d * step * Math.PI / 180);
     c.style.opacity = (0.3 + 0.7 * Math.max(0, cos)).toFixed(2);
     c.style.visibility = cos < -0.2 && list.length > 24 ? "hidden" : "";
   });
-  const k = Math.round(p);
+  const k = list.length ? norm(Math.round(pos)) : -1;
   if (k !== cur) { cur = k; panel(); }
 }
 
@@ -357,10 +358,65 @@ function panel(){
   $("#pa").innerHTML = actions(it, false);
 }
 
-function go(i){
-  i = Math.max(0, Math.min(list.length - 1, i));
-  scrollTo({top: spin.offsetTop + i * STOP, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"});
+function animTo(target){
+  cancelAnimationFrame(anim);
+  if (!wrap) target = Math.max(0, Math.min(list.length - 1, target));
+  const from = pos, t0 = performance.now();
+  const dur = reduced ? 0 : Math.min(700, 280 + Math.abs(target - from) * 80);
+  const tick = now => {
+    const t = dur ? Math.min(1, (now - t0) / dur) : 1;
+    pos = from + (target - from) * (1 - (1 - t) ** 3);
+    frame();
+    if (t < 1) anim = requestAnimationFrame(tick);
+  };
+  anim = requestAnimationFrame(tick);
 }
+function go(i){
+  let t = i;
+  if (wrap) { const n = list.length, base = Math.round(pos); let d = ((i - norm(base)) % n + n) % n; if (d > n / 2) d -= n; t = base + d; }
+  animTo(t);
+}
+
+/* Swipe sideways to spin; up and down scrolls the page as normal */
+let drag = null, moved = false, wt = 0;
+view.addEventListener("pointerdown", e => {
+  if (e.button > 0) return;
+  cancelAnimationFrame(anim);
+  drag = {x: e.clientX, y: e.clientY, p: pos, lx: e.clientX, lt: performance.now(), v: 0, h: null};
+  moved = false;
+});
+view.addEventListener("pointermove", e => {
+  if (!drag) return;
+  const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+  if (drag.h === null) {
+    if (Math.abs(dx) < 6 && Math.abs(dy) < 6) return;
+    drag.h = Math.abs(dx) > Math.abs(dy);
+    if (drag.h) { try { view.setPointerCapture(e.pointerId); } catch (err) {} }
+  }
+  if (!drag.h) return;
+  moved = true;
+  let p = drag.p - dx / (cw * .8);
+  if (!wrap) { const max = list.length - 1; if (p < 0) p = p / 3; if (p > max) p = max + (p - max) / 3; }
+  pos = p;
+  const now = performance.now();
+  drag.v = (e.clientX - drag.lx) / Math.max(1, now - drag.lt); drag.lx = e.clientX; drag.lt = now;
+  frame();
+});
+const end = () => {
+  if (!drag) return;
+  const d = drag; drag = null;
+  if (!d.h) { if (d.h === false) animTo(Math.round(pos)); return; }
+  const fling = Math.max(-6, Math.min(6, -d.v * 260 / (cw * .8)));
+  animTo(Math.round(pos + fling));
+};
+view.addEventListener("pointerup", end);
+view.addEventListener("pointercancel", end);
+view.addEventListener("wheel", e => {
+  if (Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;
+  e.preventDefault(); cancelAnimationFrame(anim);
+  pos += e.deltaX / (cw * .8); frame();
+  clearTimeout(wt); wt = setTimeout(() => animTo(Math.round(pos)), 120);
+}, {passive: false});
 
 /* ===== Sheet ===== */
 function open(it){
@@ -383,30 +439,60 @@ function open(it){
   $("#pledge").hidden = !(it.kind === "borrow" && it.status === "available");
   $("#sa").innerHTML = actions(it, true);
   $("#sf").innerHTML = it.kind === "sell" && it.status === "available"
-    ? (isMine(it) ? "Thanks! Anika will see your Venmo and mark it sold for everyone." : `Pay @${esc(ME.venmo)} on Venmo, then tap “I've Venmo'd”. First payment gets it.`)
-    : (it.kind === "borrow" && it.status === "available" ? "Requests go to Anika by text. First to ask gets it." : "");
+    ? (isMine(it) ? "Thanks! Anika will see your Venmo and mark it sold for everyone." : `Pay @${esc(ME.venmo)} on Venmo, then tap “I've Venmo'd”. Anika gets a notification. First payment gets it.`)
+    : (it.kind === "borrow" && it.status === "available" ? "Anika gets a notification when you claim it. First to claim gets it." : "");
+  $("#wholab").hidden = it.status !== "available" || (it.kind === "sell" && isMine(it));
+  try { $("#who").value = localStorage.getItem("closet-name") || ""; } catch (e) {}
   $("#sheet").hidden = false;
   document.body.style.overflow = "hidden";
   $(".x").focus();
 }
 function close(){ $("#sheet").hidden = true; document.body.style.overflow = ""; sheetItem = null; }
 
+async function claim(kind, btn){
+  const it = sheetItem; if (!it) return;
+  const name = $("#who").value.trim();
+  if (!name) { toast("Add your name first"); $("#who").focus(); return; }
+  try { localStorage.setItem("closet-name", name); } catch (e) {}
+  const verb = {paid: `Venmo'd you $${it.price} for`, try: "wants to try on", borrow: "wants to borrow"}[kind];
+  const msg = `${name} ${verb} the ${it.name}`;
+  btn.textContent = "Sending…"; btn.classList.add("off");
+  let ok = false;
+  try {
+    const r = await fetch(`https://formsubmit.co/ajax/${ME.email}`, {
+      method: "POST",
+      headers: {"Content-Type": "application/json", "Accept": "application/json"},
+      body: JSON.stringify({_subject: "Closet: " + msg, _template: "table", _captcha: "false",
+        name, item: it.name, request: {paid: "Bought (Venmo'd)", try: "Try on", borrow: "Borrow a jacket"}[kind], message: msg})
+    });
+    const j = await r.json().catch(() => ({}));
+    ok = r.ok && (j.success === true || j.success === "true");
+  } catch (e) {}
+  if (kind === "paid") { markMine(it); const keep = pos; open(it); grids(); build(); pos = keep; frame(); }
+  else $("#sa").innerHTML = actions(it, true);
+  if (ok) {
+    toast("Sent! Anika's been notified.");
+    $("#sf").textContent = kind === "paid" ? "Thanks! Anika will see your Venmo and mark it sold for everyone." : "Sent! Anika will get back to you.";
+  } else {
+    $("#sf").innerHTML = `Couldn't notify Anika automatically. <a href="${esc(sms("Hi Anika! " + msg.replace(name + " ", "I ").replace("wants", "want").replace("Venmo'd you", "Venmo'd you")))}" target="_blank" rel="noopener">Text her instead</a> (${esc(ME.phone.replace("+1", ""))}).`;
+  }
+}
+
 let tt = 0;
 function toast(msg){ const t = $("#toast"); t.textContent = msg; t.hidden = false; clearTimeout(tt); tt = setTimeout(() => t.hidden = true, 2400); }
 
 /* ===== Events ===== */
-addEventListener("scroll", () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; frame(); }); }, {passive: true});
-addEventListener("resize", () => { if (innerWidth !== lastW) layout(); else frame(); });
-ring.addEventListener("click", e => { const c = e.target.closest(".card"); if (!c) return; const i = +c.dataset.i; i === cur ? open(list[i]) : go(i); });
+addEventListener("resize", () => { if (innerWidth !== lastW) layout(); });
+ring.addEventListener("click", e => { if (moved) { moved = false; return; } const c = e.target.closest(".card"); if (!c) return; const i = +c.dataset.i; i === cur ? open(list[i]) : go(i); });
 document.addEventListener("click", e => {
   const g = e.target.closest("[data-g]"); if (g) open(ITEMS[+g.dataset.g]);
   const c = e.target.closest("[data-c]"); if (c) { cat = c.dataset.c; grids(); }
   const b = e.target.closest("[data-why]"); if (b) toast(b.dataset.why);
-  if (e.target.closest("[data-paid]") && sheetItem) { markMine(sheetItem); toast("Got it! Anika will confirm and mark it sold."); const it = sheetItem; open(it); grids(); build(); }
+  const cl = e.target.closest("[data-claim]"); if (cl && !cl.classList.contains("off")) claim(cl.dataset.claim, cl);
   if (e.target.closest("[data-x]")) close();
 });
-$("#prev").addEventListener("click", () => go(cur - 1));
-$("#next").addEventListener("click", () => go(cur + 1));
+$("#prev").addEventListener("click", () => animTo(Math.round(pos) - 1));
+$("#next").addEventListener("click", () => animTo(Math.round(pos) + 1));
 $("#pa").addEventListener("click", e => { if (e.target.closest("[data-open]")) open(list[cur]); });
 $("#ok").addEventListener("change", () => { if (sheetItem) $("#sa").innerHTML = actions(sheetItem, true); });
 document.querySelector(".chips").addEventListener("click", e => {
@@ -414,13 +500,12 @@ document.querySelector(".chips").addEventListener("click", e => {
   filter = b.dataset.f;
   document.querySelectorAll(".chips button").forEach(x => x.setAttribute("aria-pressed", x === b));
   build();
-  if (scrollY > spin.offsetTop) scrollTo({top: spin.offsetTop});
 });
 addEventListener("keydown", e => {
   if (!$("#sheet").hidden) { if (e.key === "Escape") close(); return; }
-  if (scrollY > spin.offsetTop + (list.length - 1) * STOP + 10) return;
-  if (e.key === "ArrowRight" || e.key === "ArrowDown") { e.preventDefault(); go(cur + 1); }
-  if (e.key === "ArrowLeft" || e.key === "ArrowUp") { e.preventDefault(); go(cur - 1); }
+  if (e.target.closest && e.target.closest("input,textarea")) return;
+  if (e.key === "ArrowRight") { e.preventDefault(); animTo(Math.round(pos) + 1); }
+  if (e.key === "ArrowLeft") { e.preventDefault(); animTo(Math.round(pos) - 1); }
 });
 
 grids();
